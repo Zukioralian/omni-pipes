@@ -27,13 +27,33 @@ omni-pipes -h         # все флаги
 Клавиши на ходу: `q` выходит, `B` переключает жирный шрифт, `C`
 переключает цвет.
 
-## Сборка
+## Установка
 
-```bash
-cargo build --release
-./build-small.sh   # nightly build-std и копия, упакованная UPX
+Через Cargo:
+
+```sh
+cargo install omni-pipes
 ```
 
-no_std, зависимость одна: `libc`.
+Homebrew:
 
-MIT.
+```sh
+brew install Zukioralian/tap/omni-pipes
+```
+
+mise:
+
+```sh
+mise use -g github:Zukioralian/omni-pipes
+```
+
+Готовые архивы лежат на [странице релизов](https://github.com/Zukioralian/omni-pipes/releases).
+
+Из исходников:
+
+```sh
+git clone https://github.com/Zukioralian/omni-pipes
+cd omni-pipes
+cargo build --release
+```
+

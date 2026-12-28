@@ -27,6 +27,18 @@ Keys while it runs: `q` quits, `B` toggles bold, `C` toggles color.
 
 ## Install
 
+The install script asks how to install it, where to put it, and whether to add the `pipes` alias:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zukioralian/omni-pipes/main/install.sh | sh
+```
+
+On Windows:
+
+```powershell
+irm https://raw.githubusercontent.com/Zukioralian/omni-pipes/main/install.ps1 | iex
+```
+
 With Cargo:
 
 ```sh

@@ -15,13 +15,14 @@ jobs:
         target: [x86_64-unknown-linux-musl, aarch64-unknown-linux-musl, x86_64-apple-darwin, aarch64-apple-darwin]
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@nightly
         with:
           targets: ${{ matrix.target }}
+          components: rust-src
       - uses: mlugg/setup-zig@v2
       - run: cargo install cargo-zigbuild
       - run: cargo test
-      - run: cargo zigbuild --release --target ${{ matrix.target }}
+      - run: cargo zigbuild --release --target ${{ matrix.target }} -Z build-std=core,alloc,panic_abort
       - run: |
           mkdir -p dist
           cp target/${{ matrix.target }}/release/omni-pipes dist/

@@ -2,6 +2,8 @@
 
 # omni-pipes
 
+![omni-pipes](docs/images/banner.svg)
+
 Трубы ползут по терминалу и поворачивают как попало, как в старом
 скринсейвере Windows. Переписал
 [pipes.sh](https://github.com/pipeseroni/pipes.sh) на Rust, флаги те

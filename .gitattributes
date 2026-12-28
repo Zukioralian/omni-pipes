@@ -1,0 +1,2 @@
+*.rs linguist-language=Rust
+build-small.sh linguist-vendored

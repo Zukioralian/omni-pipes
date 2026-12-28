@@ -13,6 +13,12 @@ use core::alloc::{GlobalAlloc, Layout};
 use omni_pipes::{Engine, Mark, Settings};
 
 // --- allocator: libc malloc/free ---
+#[cfg(all(not(test), windows))]
+unsafe extern "C" {
+    // msvcrt aligned allocation; posix_memalign does not exist here.
+    fn _aligned_malloc(size: usize, alignment: usize) -> *mut core::ffi::c_void;
+    fn _aligned_free(ptr: *mut core::ffi::c_void);
+}
 #[cfg(not(test))]
 struct LibcAlloc;
 #[cfg(not(test))]
@@ -24,16 +30,30 @@ unsafe impl GlobalAlloc for LibcAlloc {
         if layout.align() <= 16 {
             unsafe { libc::malloc(layout.size()) as *mut u8 }
         } else {
-            let mut ptr: *mut core::ffi::c_void = core::ptr::null_mut();
-            if unsafe { libc::posix_memalign(&mut ptr, layout.align(), layout.size()) } == 0 {
-                ptr as *mut u8
-            } else {
-                core::ptr::null_mut()
+            #[cfg(windows)]
+            // SAFETY: alignment is a power of two above 16 here.
+            unsafe {
+                _aligned_malloc(layout.size(), layout.align()) as *mut u8
+            }
+            #[cfg(not(windows))]
+            {
+                let mut ptr: *mut core::ffi::c_void = core::ptr::null_mut();
+                if unsafe { libc::posix_memalign(&mut ptr, layout.align(), layout.size()) } == 0 {
+                    ptr as *mut u8
+                } else {
+                    core::ptr::null_mut()
+                }
             }
         }
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         if layout.size() != 0 {
+            #[cfg(windows)]
+            if layout.align() > 16 {
+                // SAFETY: ptr came from _aligned_malloc in alloc above.
+                unsafe { _aligned_free(ptr.cast()) }
+                return;
+            }
             unsafe { libc::free(ptr.cast()) }
         }
     }

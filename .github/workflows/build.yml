@@ -26,7 +26,9 @@ jobs:
       - run: |
           mkdir -p dist
           cp target/${{ matrix.target }}/release/omni-pipes* dist/
+          rm -f dist/*.d
           tar -czf omni-pipes-${{ matrix.target }}.tar.gz -C dist .
+          if [ "${{ matrix.target }}" = "x86_64-pc-windows-gnu" ]; then (cd dist && zip ../omni-pipes-${{ matrix.target }}.zip omni-pipes.exe); fi
       - uses: actions/upload-artifact@v4
         with:
           name: omni-pipes-${{ matrix.target }}
@@ -34,4 +36,4 @@ jobs:
       - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: omni-pipes-${{ matrix.target }}.tar.gz
+          files: omni-pipes-${{ matrix.target }}.*

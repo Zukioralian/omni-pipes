@@ -1,3 +1,5 @@
+[Русский](README.ru.md)
+
 # omni-pipes
 
 Pipes crawl across your terminal and turn at random, like the old

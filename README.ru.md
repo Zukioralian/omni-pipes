@@ -29,6 +29,18 @@ omni-pipes -h         # все флаги
 
 ## Установка
 
+Скрипт установки спросит способ, папку и нужен ли алиас `pipes`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zukioralian/omni-pipes/main/install.sh | sh
+```
+
+На Windows:
+
+```powershell
+irm https://raw.githubusercontent.com/Zukioralian/omni-pipes/main/install.ps1 | iex
+```
+
 Через Cargo:
 
 ```sh

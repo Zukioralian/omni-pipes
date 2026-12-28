@@ -25,13 +25,33 @@ omni-pipes -h         # all flags
 
 Keys while it runs: `q` quits, `B` toggles bold, `C` toggles color.
 
-## Build
+## Install
 
-```bash
-cargo build --release
-./build-small.sh   # nightly build-std, plus a UPX-packed copy
+With Cargo:
+
+```sh
+cargo install omni-pipes
 ```
 
-no_std, one dependency: `libc`.
+Homebrew:
 
-MIT.
+```sh
+brew install Zukioralian/tap/omni-pipes
+```
+
+mise:
+
+```sh
+mise use -g github:Zukioralian/omni-pipes
+```
+
+Ready-made archives are on the [releases page](https://github.com/Zukioralian/omni-pipes/releases).
+
+From source:
+
+```sh
+git clone https://github.com/Zukioralian/omni-pipes
+cd omni-pipes
+cargo build --release
+```
+

@@ -2,6 +2,8 @@
 
 # omni-pipes
 
+![omni-pipes](docs/images/banner.svg)
+
 Pipes crawl across your terminal and turn at random, like the old
 Windows screensaver. A Rust rewrite of
 [pipes.sh](https://github.com/pipeseroni/pipes.sh) with the same flags

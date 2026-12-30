@@ -48,7 +48,7 @@ mod imp {
     unsafe extern "C" {
         fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
         fn poll(fds: *mut PollFd, n: c_ulong, timeout: c_int) -> c_int;
-        fn signal(sig: c_int, handler: extern "C" fn(c_int)) -> usize;
+        fn signal(sig: c_int, handler: usize) -> usize;
         fn isatty(fd: c_int) -> c_int;
         fn read(fd: c_int, buf: *mut c_void, count: usize) -> isize;
         fn write(fd: c_int, buf: *const c_void, count: usize) -> isize;
@@ -111,7 +111,10 @@ mod imp {
         })
     }
 
-    pub struct Terminal(Termios);
+    pub struct Terminal {
+        saved: Termios,
+        raw: Termios,
+    }
     impl Terminal {
         pub fn enter() -> Result<Self> {
             if unsafe { isatty(0) } == 0 || unsafe { isatty(1) } == 0 {
@@ -120,7 +123,7 @@ mod imp {
             for sig in [1, 2, 15] {
                 // HUP, INT, TERM
                 // SAFETY: static C handler only sets a lock-free atomic.
-                if unsafe { signal(sig, stop) } == usize::MAX {
+                if unsafe { signal(sig, stop as *const () as usize) } == usize::MAX {
                     return Err("cannot install signal handler");
                 }
             }
@@ -129,11 +132,12 @@ mod imp {
             if unsafe { ioctl(0, TCGETS, &mut mode) } < 0 {
                 return Err("cannot read terminal mode");
             }
-            let guard = Self(mode);
+            let saved = mode;
             mode.local &= !(1 | 2 | 8 | 64); // ISIG, ICANON, ECHO, ECHONL: Ctrl+C arrives as a byte
             mode.input &= !0x400; // IXON: Ctrl+S must not stall output
             mode.cc[5] = 0; // VTIME
             mode.cc[6] = 1; // VMIN
+            let guard = Self { saved, raw: mode };
             // SAFETY: only the flags and control bytes above differ from TCGETS.
             if unsafe { ioctl(0, TCSETS, &mode) } < 0 {
                 return Err("cannot set terminal mode");
@@ -146,13 +150,27 @@ mod imp {
         fn drop(&mut self) {
             // SAFETY: saved value returned by TCGETS on this same descriptor.
             unsafe {
-                ioctl(0, TCSETS, &self.0);
+                ioctl(0, TCSETS, &self.saved);
             }
             let _ = write_all(1, b"\x1b[0m\x1b[?1049l\x1b[?25h");
         }
     }
 
-    pub fn wait(deadline_nanos: u64) -> Result<Option<u8>> {
+    impl Terminal {
+        fn suspend(&self) {
+            let _ = write_all(1, b"\x1b[0m\x1b[?1049l\x1b[?25h");
+            unsafe {
+                ioctl(0, TCSETS, &self.saved);
+                signal(20, 0); // SIG_DFL
+                libc::kill(libc::getpid(), 20);
+                ioctl(0, TCSETS, &self.raw);
+            }
+            STOP.store(false, Ordering::Relaxed);
+            let _ = write_all(1, b"\x1b[?1049h\x1b[?25l\x1b[0m");
+        }
+    }
+
+    pub fn wait(terminal: &Terminal, deadline_nanos: u64) -> Result<Option<u8>> {
         let mut input = PollFd {
             fd: 0,
             events: 1,
@@ -180,6 +198,10 @@ mod imp {
             let n = unsafe { read(0, key.as_mut_ptr().cast(), 1) };
             if n <= 0 {
                 break;
+            }
+            if key[0] == 0x1a {
+                terminal.suspend();
+                return Ok(Some(0));
             }
             return Ok(Some(key[0]));
         }
@@ -459,7 +481,7 @@ mod imp {
         }
     }
 
-    pub fn wait(deadline_nanos: u64) -> Result<Option<u8>> {
+    pub fn wait(_terminal: &Terminal, deadline_nanos: u64) -> Result<Option<u8>> {
         let input = std_handle(0);
         if !valid(input) {
             return Err("poll failed");
@@ -516,3 +538,73 @@ mod imp {
 }
 
 pub use imp::*;
+
+// File and environment access for the config file, through libc on
+// both backends so no std is needed.
+pub fn env(name: &str) -> Option<alloc::string::String> {
+    let mut key = alloc::string::String::from(name);
+    key.push('\0');
+    let ptr = unsafe { libc::getenv(key.as_ptr().cast()) };
+    if ptr.is_null() {
+        return None;
+    }
+    let bytes = unsafe { core::ffi::CStr::from_ptr(ptr) }.to_bytes();
+    core::str::from_utf8(bytes).ok().map(alloc::borrow::ToOwned::to_owned)
+}
+
+pub enum FileRead {
+    Text(alloc::string::String),
+    Missing,
+    Invalid,
+}
+
+fn errno_value() -> i32 {
+    #[cfg(windows)]
+    unsafe {
+        unsafe extern "C" {
+            fn _get_errno(value: *mut i32) -> i32;
+        }
+        let mut value = 0;
+        _get_errno(&mut value);
+        value
+    }
+    #[cfg(not(windows))]
+    unsafe {
+        *libc::__errno_location()
+    }
+}
+
+pub fn read_file(path: &str) -> FileRead {
+    let mut cpath = alloc::string::String::from(path);
+    cpath.push('\0');
+    let file = unsafe { libc::fopen(cpath.as_ptr().cast(), c"rb".as_ptr()) };
+    if file.is_null() {
+        return if errno_value() == 2 {
+            FileRead::Missing
+        } else {
+            FileRead::Invalid
+        };
+    }
+    let mut out = alloc::vec::Vec::new();
+    let mut buf = [0u8; 4096];
+    loop {
+        let n = unsafe { libc::fread(buf.as_mut_ptr().cast(), 1, buf.len(), file) };
+        out.extend_from_slice(&buf[..n]);
+        if n < buf.len() {
+            if unsafe { libc::ferror(file) } != 0 {
+                unsafe { libc::fclose(file) };
+                return FileRead::Invalid;
+            }
+            break;
+        }
+        if out.len() > 1_000_000 {
+            unsafe { libc::fclose(file) };
+            return FileRead::Invalid;
+        }
+    }
+    unsafe { libc::fclose(file) };
+    match alloc::string::String::from_utf8(out) {
+        Ok(text) => FileRead::Text(text),
+        Err(_) => FileRead::Invalid,
+    }
+}

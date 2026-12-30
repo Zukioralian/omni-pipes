@@ -1,13 +1,18 @@
 [package]
 name = "omni-pipes"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Pipes crawl across your terminal, in Rust"
 license = "MIT"
 repository = "https://github.com/Zukioralian/omni-pipes"
 
+exclude = ["screenshots/**", "comparison*", "comparison/**"]
+
 [dependencies]
 libc = { version = "0.2", default-features = false }
+
+[profile.dev]
+panic = "abort"
 
 [profile.release]
 opt-level = "z"

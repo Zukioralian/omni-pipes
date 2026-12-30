@@ -4,68 +4,85 @@
 
 ![omni-pipes](docs/images/banner.svg)
 
-Трубы ползут по терминалу и поворачивают как попало, как в старом
-скринсейвере Windows. Переписал
-[pipes.sh](https://github.com/pipeseroni/pipes.sh) на Rust, флаги те
-же и все десять стилей труб те же, символ в символ.
+Трубы ползут по терминалу и поворачивают случайно, как старый
+скринсейвер Windows. Переписан на Rust с
+[pipes.sh](https://github.com/pipeseroni/pipes.sh). Исходные флаги и
+десять стилей труб работают как раньше, символ в символ. В версии
+0.2.0 добавились именованные наборы труб, truecolor-градиенты, слои
+глубины, seed, пресеты, конфиг-файл и режим скринсейвера.
 
-Оригинал - это bash-скрипт на 11 КиБ, и для запуска ему нужен bash.
-Здесь бинарник на 21 КиБ, а с UPX на 14 КиБ. CPU уходит 0.52% при
-60 FPS, оригинал при этом ест 12.20% и все равно дотягивает только
-до 54.
+Оригинал это bash-скрипт на 11 КиБ, ему нужен bash. Здесь один
+бинарник, 37 КиБ в малой сборке. Процессора он ест заметно меньше
+скрипта при том же FPS.
 
 ## Использование
 
 ```bash
-omni-pipes            # по умолчанию, выход по q
-omni-pipes -p 5       # пять труб
-omni-pipes -t 2       # стиль труб 2
-omni-pipes -f 30      # 30 кадров в секунду
-omni-pipes -h         # все флаги
+omni-pipes                          # по умолчанию, q для выхода
+omni-pipes -p 5                     # пять труб
+omni-pipes --preset neon -p 9       # скруглённые трубы, градиент, 3 слоя
+omni-pipes --set block,rounded      # смесь наборов по именам
+omni-pipes --palette sunset --gradient
+omni-pipes --layers 4 --density 4   # глубина, труб на 1000 ячеек
+omni-pipes --seed 42                # одинаковая картинка каждый запуск
+omni-pipes --screensaver            # выход по любой клавише
+omni-pipes -h                       # все флаги
 ```
 
-Клавиши на ходу: `q` выходит, `B` переключает жирный шрифт, `C`
-переключает цвет.
+Наборы труб: `heavy`, `rounded`, `light`, `double`, `block`,
+`blocks`, `ascii`, `slash`, `dots`, `circles`, `mixed` или номера
+0-11. Флаг `-t` можно повторять для смеси. Цвета задаются номером
+ANSI, `#ff` или truecolor `#rrggbb`. Палитры градиента: `rainbow`,
+`sunset`, `ocean`, `neon`, `pastel`, `matrix`, `mono`. Пресеты
+собирают набор, палитру, слои и скорость: `classic`, `neon`,
+`pastel`, `sunset`, `ocean`, `matrix`, `mono`, `blocks`. Задние слои
+движутся медленнее и рисуются тусклее, 40% яркости сзади и 100%
+спереди, передние трубы проходят поверх. Если труб меньше, чем
+слоёв, они заполняются спереди. Градиент идёт по палитре туда и
+обратно, без скачка в конце. Свой набор это `c` и 16 глифов, запятая
+внутри допустима. Широкие и комбинирующиеся глифы отклоняются, они
+ломают сетку.
 
-## Установка
+Скорость задаётся `--fps` от 1 до 240. Частота поворотов это
+`--turn N`, один поворот в среднем на N шагов, или
+`--turn-chance PCT`, настоящий процент на шаг. У булевых опций есть
+необязательное значение, `--screensaver=false`, и обратные формы:
+`--no-screensaver`, `--no-random`, `--no-keep`, `--bold`, `--color`,
+`--no-gradient`. При `--density` число труб пересчитывается при
+изменении размера терминала.
 
-Скрипт установки спросит способ, папку и нужен ли алиас `pipes`:
+## Конфиг
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/Zukioralian/omni-pipes/main/install.sh | sh
+Без `--config` файл ищется в `$XDG_CONFIG_HOME/omni-pipes/config`
+или `~/.config/omni-pipes/config`. На Windows это
+`%APPDATA%\omni-pipes\config`. Одна строка `ключ=значение`, ключи
+совпадают с длинными именами опций, `#` начинает комментарий.
+Значения из командной строки важнее файла. Для списков цветов и
+наборов первое значение из командной строки заменяет список из
+конфига, а не дополняет его. Явный `-p` важнее density из конфига.
+Ошибки называют файл и строку. `--help` и `--version` работают даже
+при битом конфиге.
+
+```ini
+preset=neon
+pipes=9
+layers=3
+fps=60
+seed=42
 ```
 
-На Windows:
+Клавиши во время работы: `q` выход, `F` и `D` скорость, `P` и `O`
+частота поворотов, `B`, `C` и `K` переключают жирность, цвет и
+сохранение стиля у краёв. Ctrl+Z на Linux приостанавливает процесс.
+В режиме скринсейвера выход по любой клавише.
 
-```powershell
-irm https://raw.githubusercontent.com/Zukioralian/omni-pipes/main/install.ps1 | iex
-```
+## Сборка
 
-Через Cargo:
-
-```sh
-cargo install omni-pipes
-```
-
-Homebrew:
-
-```sh
-brew install Zukioralian/tap/omni-pipes
-```
-
-mise:
-
-```sh
-mise use -g github:Zukioralian/omni-pipes
-```
-
-Готовые архивы лежат на [странице релизов](https://github.com/Zukioralian/omni-pipes/releases).
-
-Из исходников:
-
-```sh
-git clone https://github.com/Zukioralian/omni-pipes
-cd omni-pipes
+```bash
 cargo build --release
+./build-small.sh   # nightly build-std и копия, упакованная UPX
 ```
 
+no_std, одна зависимость: `libc`. Linux и Windows.
+
+MIT.

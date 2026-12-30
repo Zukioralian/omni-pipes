@@ -10,7 +10,7 @@ mod terminal;
 
 use alloc::{borrow::ToOwned, string::String, vec::Vec};
 use core::alloc::{GlobalAlloc, Layout};
-use omni_pipes::{Engine, Mark, Settings};
+use omni_pipes::{Engine, Mark, Rgb, Settings};
 
 // --- allocator: libc malloc/free ---
 #[cfg(all(not(test), windows))]
@@ -83,6 +83,10 @@ unsafe impl GlobalAlloc for LibcAlloc {
 static ALLOC: LibcAlloc = LibcAlloc;
 
 #[cfg(not(test))]
+#[unsafe(no_mangle)]
+pub extern "C" fn rust_eh_personality() {}
+
+#[cfg(not(test))]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     unsafe { libc::abort() }
@@ -117,6 +121,9 @@ struct Options {
     limit: u64,
     bold: bool,
     color: bool,
+    seed: Option<u64>,
+    screensaver: bool,
+    density: Option<u32>,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -126,6 +133,9 @@ impl Default for Options {
             limit: 2000,
             bold: true,
             color: true,
+            seed: None,
+            screensaver: false,
+            density: None,
         }
     }
 }
@@ -133,7 +143,7 @@ impl Default for Options {
 #[derive(Default)]
 struct Screen {
     buffer: String,
-    last: Option<(bool, Option<u8>)>,
+    last: Option<(bool, Option<Rgb>)>,
     drawn: u64,
 }
 impl Screen {
@@ -150,20 +160,14 @@ impl Screen {
             self.last = Some(style);
             self.buffer
                 .push_str(if bold { "\x1b[0;1" } else { "\x1b[0" });
-            match style.1 {
-                Some(c @ 0..=7) => {
-                    self.buffer.push_str(";3");
-                    push_int(&mut self.buffer, c as u64);
+            if let Some(c) = style.1 {
+                self.buffer.push_str(";38;2;");
+                for (i, v) in c.iter().enumerate() {
+                    if i > 0 {
+                        self.buffer.push(';');
+                    }
+                    push_int(&mut self.buffer, *v as u64);
                 }
-                Some(c @ 8..=15) => {
-                    self.buffer.push_str(";9");
-                    push_int(&mut self.buffer, (c - 8) as u64);
-                }
-                Some(c) => {
-                    self.buffer.push_str(";38;5;");
-                    push_int(&mut self.buffer, c as u64);
-                }
-                None => (),
             }
             self.buffer.push('m');
         }
@@ -178,30 +182,58 @@ impl Screen {
     }
 }
 
+fn density_count(size: omni_pipes::Size, density: u32) -> usize {
+    let cells = size.cols as u64 * size.rows as u64;
+    (cells * density as u64 / 1000).clamp(1, 10_000) as usize
+}
+
 fn animate(
     Options {
-        pipes,
+        mut pipes,
         mut fps,
         limit,
         mut bold,
         mut color,
+        seed,
+        screensaver,
+        density,
     }: Options,
 ) -> Result<(), String> {
-    let _guard = terminal::Terminal::enter().map_err(|e| e.to_owned())?;
+    let guard = terminal::Terminal::enter().map_err(|e| e.to_owned())?;
     let mut size = terminal::size().map_err(|e| e.to_owned())?;
-    let seed = terminal::realtime_nanos();
+    if let Some(density) = density {
+        pipes.count = density_count(size, density);
+    }
+    let seed = seed.unwrap_or_else(terminal::realtime_nanos);
     let mut engine =
         Engine::new(pipes, size, seed).map_err(|_| String::from("too many pipes"))?;
     let mut screen = Screen::default();
     let mut deadline = terminal::monotonic_nanos();
     loop {
-        if let Some(key) = terminal::wait(deadline).map_err(|e| e.to_owned())? {
+        if let Some(key) = terminal::wait(&guard, deadline).map_err(|e| e.to_owned())? {
+            if key == 0 {
+                screen.last = None;
+                deadline = terminal::monotonic_nanos();
+                continue;
+            }
+            if key == 0x1a {
+                continue;
+            }
+            if screensaver {
+                return Ok(());
+            }
             let cfg = &mut engine.settings;
             match key {
-                b'P' => cfg.turn_interval = (cfg.turn_interval + 1).min(15),
-                b'O' => cfg.turn_interval = (cfg.turn_interval - 1).max(3),
-                b'F' => fps = (fps + 1).min(100),
-                b'D' => fps = (fps - 1).max(20),
+                b'P' => {
+                    cfg.turn_chance = None;
+                    cfg.turn_interval = (cfg.turn_interval + 1).min(1000)
+                }
+                b'O' => {
+                    cfg.turn_chance = None;
+                    cfg.turn_interval = (cfg.turn_interval - 1).max(3)
+                }
+                b'F' => fps = (fps + 1).min(240),
+                b'D' => fps = fps.saturating_sub(1).max(1),
                 b'B' => bold = !bold,
                 b'C' => color = !color,
                 b'K' => cfg.keep = !cfg.keep,
@@ -215,6 +247,9 @@ fn animate(
         if resized {
             size = current;
             engine.resize(size);
+            if let Some(density) = density {
+                engine.set_count(density_count(size, density), size);
+            }
         }
         screen.begin(resized || screen.last.is_none(), limit);
         engine.frame(size, |m| screen.paint(m, bold, color));
@@ -228,8 +263,58 @@ fn animate(
     }
 }
 
+fn config_text(explicit: Option<&str>) -> Result<Option<(String, String)>, String> {
+    let cannot = |path: &str| {
+        let mut e = String::from("cannot read config: ");
+        e.push_str(path);
+        e
+    };
+    if let Some(path) = explicit {
+        return match terminal::read_file(path) {
+            terminal::FileRead::Text(text) => Ok(Some((text, path.to_owned()))),
+            _ => Err(cannot(path)),
+        };
+    }
+    let mut path = String::new();
+    if cfg!(windows) {
+        if let Some(appdata) = terminal::env("APPDATA") {
+            path.push_str(&appdata);
+            path.push_str("\\omni-pipes\\config");
+        }
+    } else if let Some(xdg) = terminal::env("XDG_CONFIG_HOME") {
+        path.push_str(&xdg);
+        path.push_str("/omni-pipes/config");
+    } else if let Some(home) = terminal::env("HOME") {
+        path.push_str(&home);
+        path.push_str("/.config/omni-pipes/config");
+    }
+    if path.is_empty() {
+        return Ok(None);
+    }
+    match terminal::read_file(&path) {
+        terminal::FileRead::Text(text) => Ok(Some((text, path))),
+        terminal::FileRead::Missing => Ok(None),
+        terminal::FileRead::Invalid => Err(cannot(&path)),
+    }
+}
+
 fn run(args: &[&str]) -> Result<(), String> {
-    if let Some(opt) = cli::parse(args.iter().copied())? {
+    let explicit = match cli::preflight(args)? {
+        cli::Preflight::Help => {
+            cli::print_help();
+            return Ok(());
+        }
+        cli::Preflight::Version => {
+            cli::print_version();
+            return Ok(());
+        }
+        cli::Preflight::Run(path) => path,
+    };
+    let config = config_text(explicit)?;
+    let config_ref = config
+        .as_ref()
+        .map(|(text, path)| (text.as_str(), path.as_str()));
+    if let Some(opt) = cli::parse(args.iter().copied(), config_ref)? {
         animate(opt)?;
     }
     Ok(())
@@ -269,17 +354,26 @@ mod tests {
         x: 2,
         y: 0,
         glyph: '┃',
-        color: 203,
+        color: [255, 95, 95],
+        layer: 0,
     };
     #[test]
     fn ansi_and_no_color() {
         let mut s = Screen::default();
         s.paint(M, true, true);
         s.paint(M, true, true);
-        assert_eq!(s.buffer, "\x1b[0;1;38;5;203m\x1b[1;3H┃\x1b[1;3H┃");
+        assert_eq!(s.buffer, "\x1b[0;1;38;2;255;95;95m\x1b[1;3H┃\x1b[1;3H┃");
         s.begin(false, 0);
         s.paint(M, false, false);
         assert_eq!(s.buffer, "\x1b[0m\x1b[1;3H┃");
+    }
+    #[test]
+    fn density_count_does_not_overflow() {
+        assert_eq!(
+            density_count(omni_pipes::Size { cols: u16::MAX, rows: u16::MAX }, 1000),
+            10_000
+        );
+        assert_eq!(density_count(omni_pipes::Size { cols: 80, rows: 24 }, 5), 9);
     }
     #[test]
     fn reset_between_frames_and_on_resize() {

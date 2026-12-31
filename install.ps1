@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-    Installer for omni-pipes by Zukioralian (Windows).
+    Installer for rustpipes by Zukioralian (Windows).
 
 .EXAMPLE
     .\install.ps1                 # interactive
     .\install.ps1 -Yes
-    .\install.ps1 -FromSource -Prefix C:\tools\omni
+    .\install.ps1 -FromSource -Prefix C:\tools\rustpipes
 
     Installs from GitHub Releases, from source (git clone + cargo build),
     or from crates.io (cargo install). Default target:
-    %LOCALAPPDATA%\omni\bin
+    %LOCALAPPDATA%\rustpipes\bin
 #>
 [CmdletBinding()]
 param(
@@ -23,9 +23,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$Project = 'omni-pipes'
+$Project = 'rustpipes'
 $Alias = 'pipes'
-$Crate = 'omni-pipes'
+$Crate = 'rustpipes'
 $GitHubUser = 'Zukioralian'
 $Ru = ($env:LANG -like 'ru*') -or ((Get-Culture).Name -like 'ru*')
 
@@ -48,7 +48,7 @@ function Show-Usage {
   -FromRelease   готовый архив из GitHub Releases (по умолчанию)
   -FromSource    собрать из исходников (git clone + cargo build)
   -FromCrates    cargo install с crates.io
-  -Prefix DIR    куда ставить (по умолчанию %LOCALAPPDATA%\omni\bin)
+  -Prefix DIR    куда ставить (по умолчанию %LOCALAPPDATA%\rustpipes\bin)
   -Yes           без вопросов: релиз и алиас $Alias
   -Help          эта справка
 
@@ -64,7 +64,7 @@ Options:
   -FromRelease   prebuilt archive from GitHub Releases (default)
   -FromSource    build from source (git clone + cargo build)
   -FromCrates    cargo install from crates.io
-  -Prefix DIR    install directory (default %LOCALAPPDATA%\omni\bin)
+  -Prefix DIR    install directory (default %LOCALAPPDATA%\rustpipes\bin)
   -Yes           no questions: release and the $Alias alias
   -Help          this help
 
@@ -119,7 +119,7 @@ if (-not $Mode) {
 
 # ------------------------------------------------------------ pick prefix
 if (-not $Prefix) {
-    $Prefix = Join-Path $env:LOCALAPPDATA 'omni\bin'
+    $Prefix = Join-Path $env:LOCALAPPDATA 'rustpipes\bin'
     if ($Interactive) {
         $Prefix = Ask (Msg 'Куда ставить' 'Install directory') $Prefix
     }
@@ -131,7 +131,7 @@ function Install-Release([string]$Project) {
     $asset = "$Project-x86_64-pc-windows-gnu.tar.gz"
     $binNames = @("$Project.exe")
     $url = "https://github.com/$GitHubUser/$Project/releases/latest/download/$asset"
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("omni-install-" + [Guid]::NewGuid().ToString('N'))
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("rustpipes-install-" + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
     try {
         Info "${Project}: $asset"
@@ -167,7 +167,7 @@ function Install-Release([string]$Project) {
 function Install-Source([string]$Project) {
     if (-not (Get-Command git -ErrorAction SilentlyContinue))   { Err 'git not found'; return $false }
     if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { Err 'cargo not found (https://rustup.rs)'; return $false }
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("omni-install-" + [Guid]::NewGuid().ToString('N'))
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("rustpipes-install-" + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
     try {
         Info "${Project}: git clone"
@@ -199,7 +199,7 @@ function Install-Source([string]$Project) {
 function Install-Crates([string]$Project) {
     if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { Err 'cargo not found (https://rustup.rs)'; return $false }
     $crate = Get-CrateName $Project
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("omni-install-" + [Guid]::NewGuid().ToString('N'))
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("rustpipes-install-" + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
     try {
         Info "${Project}: cargo install $crate"

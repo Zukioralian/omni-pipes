@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installer for omni-pipes by Zukioralian.
+# Installer for rustpipes by Zukioralian.
 # Installs from GitHub Releases, from source, or from crates.io.
 #
 #   ./install.sh                 interactive
@@ -11,9 +11,9 @@
 
 set -u
 
-PROJECT="omni-pipes"
+PROJECT="rustpipes"
 ALIAS="pipes"
-CRATE="omni-pipes"
+CRATE="rustpipes"
 GITHUB_USER="Zukioralian"
 PREFIX="${HOME:-.}/.local/bin"
 PREFIX_SET=0
@@ -394,7 +394,7 @@ case ":$PATH:" in
                          '%s already mentions %s, leaving it alone.' "$_rc" "$PREFIX"
                 else
                     mkdir -p "$(dirname "$_rc")"
-                    printf '\n# omni-pipes\n%s\n' "$_line" >> "$_rc"
+                    printf '\n# rustpipes\n%s\n' "$_line" >> "$_rc"
                     ok "$(msgf 'Дописал в %s, перезапусти шелл.' \
                                'Appended to %s, restart your shell.' "$_rc")"
                 fi

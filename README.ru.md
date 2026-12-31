@@ -1,8 +1,8 @@
 [English](README.md)
 
-# omni-pipes
+# rustpipes
 
-![omni-pipes](docs/images/banner.svg)
+![rustpipes](docs/images/banner.svg)
 
 Трубы ползут по терминалу и поворачивают случайно, как старый
 скринсейвер Windows. Переписан на Rust с
@@ -18,15 +18,15 @@
 ## Использование
 
 ```bash
-omni-pipes                          # по умолчанию, q для выхода
-omni-pipes -p 5                     # пять труб
-omni-pipes --preset neon -p 9       # скруглённые трубы, градиент, 3 слоя
-omni-pipes --set block,rounded      # смесь наборов по именам
-omni-pipes --palette sunset --gradient
-omni-pipes --layers 4 --density 4   # глубина, труб на 1000 ячеек
-omni-pipes --seed 42                # одинаковая картинка каждый запуск
-omni-pipes --screensaver            # выход по любой клавише
-omni-pipes -h                       # все флаги
+rustpipes                           # по умолчанию, q для выхода
+rustpipes -p 5                      # пять труб
+rustpipes --preset neon -p 9        # скруглённые трубы, градиент, 3 слоя
+rustpipes --set block,rounded       # смесь наборов по именам
+rustpipes --palette sunset --gradient
+rustpipes --layers 4 --density 4    # глубина, труб на 1000 ячеек
+rustpipes --seed 42                 # одинаковая картинка каждый запуск
+rustpipes --screensaver             # выход по любой клавише
+rustpipes -h                        # все флаги
 ```
 
 Наборы труб: `heavy`, `rounded`, `light`, `double`, `block`,
@@ -53,9 +53,9 @@ ANSI, `#ff` или truecolor `#rrggbb`. Палитры градиента: `rain
 
 ## Конфиг
 
-Без `--config` файл ищется в `$XDG_CONFIG_HOME/omni-pipes/config`
-или `~/.config/omni-pipes/config`. На Windows это
-`%APPDATA%\omni-pipes\config`. Одна строка `ключ=значение`, ключи
+Без `--config` файл ищется в `$XDG_CONFIG_HOME/rustpipes/config`
+или `~/.config/rustpipes/config`. На Windows это
+`%APPDATA%\rustpipes\config`. Одна строка `ключ=значение`, ключи
 совпадают с длинными именами опций, `#` начинает комментарий.
 Значения из командной строки важнее файла. Для списков цветов и
 наборов первое значение из командной строки заменяет список из

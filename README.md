@@ -1,8 +1,8 @@
 [Русский](README.ru.md)
 
-# omni-pipes
+# rustpipes
 
-![omni-pipes](docs/images/banner.svg)
+![rustpipes](docs/images/banner.svg)
 
 Pipes crawl across your terminal and turn at random, like the old
 Windows screensaver. A Rust rewrite of
@@ -18,15 +18,15 @@ CPU the script needs at the same frame rate.
 ## Usage
 
 ```bash
-omni-pipes                          # defaults, q to quit
-omni-pipes -p 5                     # five pipes
-omni-pipes --preset neon -p 9       # rounded pipes, gradient, 3 layers
-omni-pipes --set block,rounded      # mix pipe sets by name
-omni-pipes --palette sunset --gradient
-omni-pipes --layers 4 --density 4   # depth, pipes per 1000 cells
-omni-pipes --seed 42                # same picture every run
-omni-pipes --screensaver            # any key quits
-omni-pipes -h                       # all flags
+rustpipes                           # defaults, q to quit
+rustpipes -p 5                      # five pipes
+rustpipes --preset neon -p 9        # rounded pipes, gradient, 3 layers
+rustpipes --set block,rounded       # mix pipe sets by name
+rustpipes --palette sunset --gradient
+rustpipes --layers 4 --density 4    # depth, pipes per 1000 cells
+rustpipes --seed 42                 # same picture every run
+rustpipes --screensaver             # any key quits
+rustpipes -h                        # all flags
 ```
 
 Pipe sets: `heavy`, `rounded`, `light`, `double`, `block`, `blocks`,
@@ -51,9 +51,9 @@ the terminal is resized.
 
 ## Config
 
-Without `--config`, the file is `$XDG_CONFIG_HOME/omni-pipes/config`,
-or `~/.config/omni-pipes/config`. On Windows it is
-`%APPDATA%\omni-pipes\config`. One `key=value` per line, keys match
+Without `--config`, the file is `$XDG_CONFIG_HOME/rustpipes/config`,
+or `~/.config/rustpipes/config`. On Windows it is
+`%APPDATA%\rustpipes\config`. One `key=value` per line, keys match
 long option names, `#` starts a comment. Command line values win over
 the file. For color and set lists the first command line value
 replaces the config list instead of extending it. An explicit `-p`

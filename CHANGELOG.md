@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 - 2026-12-31
 
 Renamed from omni-pipes to rustpipes. The binary, the crate, and the
 config directory all carry the new name now, so an old config at

@@ -1,10 +1,10 @@
 [package]
-name = "omni-pipes"
+name = "rustpipes"
 version = "0.2.0"
 edition = "2024"
 description = "Pipes crawl across your terminal, in Rust"
 license = "MIT"
-repository = "https://github.com/Zukioralian/omni-pipes"
+repository = "https://github.com/Zukioralian/rustpipes"
 
 exclude = ["screenshots/**", "comparison*", "comparison/**"]
 

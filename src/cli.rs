@@ -1,8 +1,8 @@
 use super::{write_stdout, Options};
 use alloc::{string::{String, ToString}, vec::Vec};
-use omni_pipes::{ansi_rgb, Rgb, Tiles};
+use rustpipes::{ansi_rgb, Rgb, Tiles};
 
-const HELP: &str = "Usage: omni-pipes [OPTION]...
+const HELP: &str = "Usage: rustpipes [OPTION]...
 Animated pipes terminal screensaver. Press q or Ctrl+C to quit.
 
   -p NUM, --pipes NUM       pipe count (default 1)
@@ -36,8 +36,8 @@ Animated pipes terminal screensaver. Press q or Ctrl+C to quit.
   -h, --help                print help
   -v, --version             print version
 
-Config is read from --config, else $XDG_CONFIG_HOME/omni-pipes/config
-or ~/.config/omni-pipes/config (%APPDATA%\\omni-pipes\\config on
+Config is read from --config, else $XDG_CONFIG_HOME/rustpipes/config
+or ~/.config/rustpipes/config (%APPDATA%\\rustpipes\\config on
 Windows). Keys match long option names, # starts a comment.
 Command line wins, including replacing config color and set lists.
 
@@ -118,7 +118,7 @@ impl State {
                 self.opt.pipes.gradient = false;
                 self.opt.pipes.palette.clear();
                 self.colors.clear();
-                self.opt.pipes.colors = omni_pipes::Settings::default().colors;
+                self.opt.pipes.colors = rustpipes::Settings::default().colors;
                 if self.from_cli {
                     self.cli_colors_started = true;
                 }
@@ -330,7 +330,7 @@ pub fn print_help() {
     write_stdout(b"\n");
 }
 pub fn print_version() {
-    write_stdout(b"omni-pipes ");
+    write_stdout(b"rustpipes ");
     write_stdout(env!("CARGO_PKG_VERSION").as_bytes());
     write_stdout(b"\n");
 }

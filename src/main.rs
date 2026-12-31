@@ -10,7 +10,7 @@ mod terminal;
 
 use alloc::{borrow::ToOwned, string::String, vec::Vec};
 use core::alloc::{GlobalAlloc, Layout};
-use omni_pipes::{Engine, Mark, Rgb, Settings};
+use rustpipes::{Engine, Mark, Rgb, Settings};
 
 // --- allocator: libc malloc/free ---
 #[cfg(all(not(test), windows))]
@@ -182,7 +182,7 @@ impl Screen {
     }
 }
 
-fn density_count(size: omni_pipes::Size, density: u32) -> usize {
+fn density_count(size: rustpipes::Size, density: u32) -> usize {
     let cells = size.cols as u64 * size.rows as u64;
     (cells * density as u64 / 1000).clamp(1, 10_000) as usize
 }
@@ -279,14 +279,14 @@ fn config_text(explicit: Option<&str>) -> Result<Option<(String, String)>, Strin
     if cfg!(windows) {
         if let Some(appdata) = terminal::env("APPDATA") {
             path.push_str(&appdata);
-            path.push_str("\\omni-pipes\\config");
+            path.push_str("\\rustpipes\\config");
         }
     } else if let Some(xdg) = terminal::env("XDG_CONFIG_HOME") {
         path.push_str(&xdg);
-        path.push_str("/omni-pipes/config");
+        path.push_str("/rustpipes/config");
     } else if let Some(home) = terminal::env("HOME") {
         path.push_str(&home);
-        path.push_str("/.config/omni-pipes/config");
+        path.push_str("/.config/rustpipes/config");
     }
     if path.is_empty() {
         return Ok(None);
@@ -331,7 +331,7 @@ pub extern "C" fn main(argc: core::ffi::c_int, argv: *const *const core::ffi::c_
         match core::str::from_utf8(bytes) {
             Ok(s) => args.push(s),
             Err(_) => {
-                write_stderr(b"omni-pipes: arguments must be UTF-8\n");
+                write_stderr(b"rustpipes: arguments must be UTF-8\n");
                 return 1;
             }
         }
@@ -339,7 +339,7 @@ pub extern "C" fn main(argc: core::ffi::c_int, argv: *const *const core::ffi::c_
     match run(&args) {
         Ok(()) => 0,
         Err(err) => {
-            write_stderr(b"omni-pipes: ");
+            write_stderr(b"rustpipes: ");
             write_stderr(err.as_bytes());
             write_stderr(b"\n");
             1
@@ -370,10 +370,10 @@ mod tests {
     #[test]
     fn density_count_does_not_overflow() {
         assert_eq!(
-            density_count(omni_pipes::Size { cols: u16::MAX, rows: u16::MAX }, 1000),
+            density_count(rustpipes::Size { cols: u16::MAX, rows: u16::MAX }, 1000),
             10_000
         );
-        assert_eq!(density_count(omni_pipes::Size { cols: 80, rows: 24 }, 5), 9);
+        assert_eq!(density_count(rustpipes::Size { cols: 80, rows: 24 }, 5), 9);
     }
     #[test]
     fn reset_between_frames_and_on_resize() {

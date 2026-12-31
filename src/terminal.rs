@@ -20,7 +20,7 @@ compile_error!("This tty backend requires Linux (asm-generic termios) or Windows
 mod imp {
     use core::ffi::{c_int, c_ulong, c_void};
     use core::sync::atomic::{AtomicBool, Ordering};
-    use omni_pipes::Size;
+    use rustpipes::Size;
 
 
     // TCGETS and TCSETS take the kernel termios, not libc's extended struct.
@@ -215,7 +215,7 @@ mod imp {
     //! ANSI stream as Linux; input arrives as console key records.
     use core::ffi::c_void;
     use core::sync::atomic::{AtomicBool, Ordering};
-    use omni_pipes::Size;
+    use rustpipes::Size;
 
     pub type Result<T> = core::result::Result<T, &'static str>;
 

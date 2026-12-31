@@ -3,7 +3,7 @@
   <rect width="1200" height="430" rx="38" fill="#0b0b0b"/>
 
   <!-- left: name, description, stats -->
-  <text x="72" y="152" font-family="Noto Sans, sans-serif" font-size="88" font-weight="800" letter-spacing="-2" fill="url(#title-gradient)">omni-pipes</text>
+  <text x="72" y="152" font-family="Noto Sans, sans-serif" font-size="88" font-weight="800" letter-spacing="-2" fill="url(#title-gradient)">rustpipes</text>
   <text x="76" y="206" font-family="Noto Sans, sans-serif" font-size="30" fill="#bdbdbd">Pipes crawling across your terminal.</text>
 
   <g font-family="Noto Sans, sans-serif">
@@ -36,7 +36,7 @@
     <text x="1072" y="258" text-anchor="end" font-size="19" fill="#8a8a8a">sunset, ocean</text>
 
     <text x="816" y="322" font-size="21" font-weight="700" fill="#d4d4d4">Speed</text>
-    <text x="1072" y="322" text-anchor="end" font-size="19" fill="#8a8a8a">1–240 fps</text>
+    <text x="1072" y="322" text-anchor="end" font-size="19" fill="#8a8a8a">1-240 fps</text>
 
   </g>
 </svg>

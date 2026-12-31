@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Renamed from omni-pipes to rustpipes. The binary, the crate, and the
+config directory all carry the new name now, so an old config at
+`~/.config/omni-pipes/config` needs a move to
+`~/.config/rustpipes/config`. Flags and presets did not change.
+
 ## 0.2.0
 
 Named pipe sets: heavy, rounded, light, double, block, blocks, ascii,

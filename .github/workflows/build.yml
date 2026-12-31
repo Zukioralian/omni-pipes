@@ -25,15 +25,15 @@ jobs:
       - run: cargo zigbuild --release --target ${{ matrix.target }} -Z build-std=core,alloc,panic_abort
       - run: |
           mkdir -p dist
-          cp target/${{ matrix.target }}/release/omni-pipes* dist/
+          cp target/${{ matrix.target }}/release/rustpipes* dist/
           rm -f dist/*.d
-          tar -czf omni-pipes-${{ matrix.target }}.tar.gz -C dist .
-          if [ "${{ matrix.target }}" = "x86_64-pc-windows-gnu" ]; then (cd dist && zip ../omni-pipes-${{ matrix.target }}.zip omni-pipes.exe); fi
+          tar -czf rustpipes-${{ matrix.target }}.tar.gz -C dist .
+          if [ "${{ matrix.target }}" = "x86_64-pc-windows-gnu" ]; then (cd dist && zip ../rustpipes-${{ matrix.target }}.zip rustpipes.exe); fi
       - uses: actions/upload-artifact@v4
         with:
-          name: omni-pipes-${{ matrix.target }}
-          path: omni-pipes-${{ matrix.target }}.tar.gz
+          name: rustpipes-${{ matrix.target }}
+          path: rustpipes-${{ matrix.target }}.tar.gz
       - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: omni-pipes-${{ matrix.target }}.*
+          files: rustpipes-${{ matrix.target }}.*
